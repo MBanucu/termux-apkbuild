@@ -11,7 +11,7 @@
 #
 # License: GPL-3.0-or-later. See LICENSE.
 
-APKBUILD_VERSION=1.0.0
+APKBUILD_VERSION=1.1.0
 
 # Resolved by apkbuild_init; empty until then.
 APKBUILD_SDK=""
@@ -58,7 +58,7 @@ Usage:
                    [--res DIR] [--classpath PATH]... [--release N]
                    [--min-sdk N] [--pom] [--javadoc] [--description S]
                    [--url S] [--license-name S] [--license-url S]
-                   [--dependency G:A:V]...
+                   [--dependency G:A:V]... [--no-r-class]
 
 Environment:
   ANDROID_HOME / ANDROID_SDK_ROOT   SDK root (otherwise ~/android-sdk)
@@ -701,7 +701,7 @@ apkbuild_cmd_apk() {
 
 apkbuild_cmd_aar() {
     local manifest="" resdir="" outdir="" group="" artifact="" version=""
-    local release=${JAVA_RELEASE:-17} min_sdk="" make_pom=0 make_javadoc=0
+    local release=${JAVA_RELEASE:-17} min_sdk="" make_pom=0 make_javadoc=0 skip_r=0
     local description="" url="https://github.com/MBanucu"
     local license_name="GNU General Public License v3.0 or later"
     local license_url="https://www.gnu.org/licenses/gpl-3.0-standalone.html"
@@ -720,6 +720,7 @@ apkbuild_cmd_aar() {
             --min-sdk) min_sdk=${2:?}; shift 2 ;;
             --pom) make_pom=1; shift ;;
             --javadoc) make_javadoc=1; shift ;;
+            --no-r-class) skip_r=1; shift ;;
             --description) description=${2:?}; shift 2 ;;
             --url) url=${2:?}; shift 2 ;;
             --license-name) license_name=${2:?}; shift 2 ;;
@@ -764,7 +765,12 @@ apkbuild_cmd_aar() {
     local classpath_path
     classpath_path=$(apkbuild_join_path "$APKBUILD_ANDROID_JAR" ${classpath[@]+"${classpath[@]}"})
     local -a compile_sources=("${sources[@]}")
-    [ -d "$work/gen" ] && compile_sources+=("$work/gen")
+    # Gradle's non-transitive AAR carries R.txt and no R class; a consumer that
+    # compares its scripted build with Gradle's needs the same. The default
+    # keeps the generated R in the jar, which a Gradle-free app can use directly.
+    if [ "$skip_r" = 0 ] && [ -d "$work/gen" ]; then
+        compile_sources+=("$work/gen")
+    fi
     apkbuild_do_compile "$work/classes" "$release" "$classpath_path" "${compile_sources[@]}"
     apkbuild_jar_from "$work/classes" "$outdir/$artifact-$version.jar"
     apkbuild_do_dex "$outdir/$artifact-$version.jar" "$work/dex" "$min_sdk" \
