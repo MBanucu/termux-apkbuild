@@ -39,6 +39,10 @@ it copies `bin/apkbuild` and `lib/apkbuild.sh` to `DIR`, writes `DIR/VERSION` an
   (default `arm64-v8a`) with `clang --target=<abi>-linux-android<minSdk>`; the
   library is named after the directory, so `native-terminal` becomes
   `libnative_terminal.so`.
+- `--no-r-class` (AAR only): do not compile the generated `R` into
+  `classes.jar`, the way Gradle's non-transitive AAR does not. `R.txt` still
+  carries the symbols. The default keeps the `R` class, which a Gradle-free app
+  can use directly.
 - `--pom`, `--javadoc`, `--description`, `--url`, `--license-name`,
   `--license-url`, `--dependency G:A:V` (AAR only). The POM's SCM section names
   the repository in `--url`, not the artifact, so two artifacts of one

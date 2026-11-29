@@ -112,6 +112,29 @@ if 'apkbuild-fixture.git' in pom:
 print(f"aar entries: {len(names)}")
 PY
 
+echo "== aar without the generated R class"
+"$apkbuild" aar \
+    --manifest "$root/test/fixture-lib/AndroidManifest.xml" \
+    --sources "$root/test/fixture-lib-nor/src" \
+    --res "$root/test/fixture-lib/res" \
+    --out "$work/nor" \
+    --group io.github.mbanucu --artifact apkbuild-fixture --version 0.1.0 \
+    --no-r-class >/dev/null
+
+python3 - "$work/nor/apkbuild-fixture-0.1.0.aar" <<'PY'
+import io, sys, zipfile
+aar = zipfile.ZipFile(sys.argv[1])
+if not aar.read('R.txt').strip():
+    sys.exit("--no-r-class dropped the R.txt symbols too")
+classes = zipfile.ZipFile(io.BytesIO(aar.read('classes.jar')))
+names = classes.namelist()
+if any(name.endswith('/R.class') or name.endswith('/R$string.class') for name in names):
+    sys.exit(f"--no-r-class still compiled {[n for n in names if 'R' in n]}")
+if 'com/example/apkbuildlibnor/Plain.class' not in names:
+    sys.exit("--no-r-class dropped the library's own classes")
+print("no-r-class: R.txt kept, R class not compiled")
+PY
+
 echo "== vendor"
 "$root/bin/apkbuild-vendor" "$work/vendor" >/dev/null
 same=$("$work/vendor/bin/apkbuild" version)
