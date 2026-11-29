@@ -11,7 +11,7 @@
 #
 # License: GPL-3.0-or-later. See LICENSE.
 
-APKBUILD_VERSION=0.1.0
+APKBUILD_VERSION=1.0.0
 
 # Resolved by apkbuild_init; empty until then.
 APKBUILD_SDK=""
@@ -48,6 +48,7 @@ Usage:
   apkbuild package --base FILE --dex DIR --out FILE [--lib DIR]
   apkbuild sign    --in FILE --out FILE [--keystore FILE]
                    [--store-password S] [--key-alias S] [--key-password S]
+  apkbuild tool    NAME                  # resolved aapt2|d8|zipalign|apksigner|javac
   apkbuild apk     --manifest FILE --sources DIR [--sources DIR]... --out FILE
                    [--res DIR] [--assets DIR] [--jni DIR] [--classpath PATH]...
                    [--min-sdk N] [--target-sdk N] [--version-code N]
@@ -302,6 +303,16 @@ apkbuild_write_pom() {
     local license_name=$7 license_url=$8
     shift 8
     local dependencies=${1:-}
+    # The SCM section names the repository, not the artifact: a repository with
+    # two artifacts (a library and its control surface) has one git URL, and
+    # deriving it from the artifact name invented a repository that did not
+    # exist.
+    local scm_path=${url#*://}
+    scm_path=${scm_path#*/}
+    local scm_dev="scm:git:$url.git"
+    case $url in
+        *://github.com/*) scm_dev="scm:git:git@github.com:$scm_path.git" ;;
+    esac
     cat > "$file" <<POM
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -330,7 +341,7 @@ apkbuild_write_pom() {
     </developers>
     <scm>
         <connection>scm:git:$url.git</connection>
-        <developerConnection>scm:git:git@github.com:MBanucu/$artifact.git</developerConnection>
+        <developerConnection>$scm_dev</developerConnection>
         <url>$url</url>
     </scm>
     <dependencies>
@@ -466,6 +477,33 @@ apkbuild_cmd_sdk() {
     printf 'ANDROID_JAR=%s\n' "$APKBUILD_ANDROID_JAR"
     printf 'ANDROID_API=%s\n' "$APKBUILD_API"
     printf 'BUILD_TOOLS=%s\n' "${APKBUILD_BUILD_TOOLS:-}"
+}
+
+# The path of a tool the build resolved. Consumers check a signature or dump
+# badging with the same apksigner/aapt2 the build used, rather than repeating
+# the PATH-then-build-tools order and getting the other one.
+apkbuild_cmd_tool() {
+    local name=${1:-}
+    case $name in
+        aapt2|d8|zipalign|apksigner) apkbuild_tools ;;
+        javac)
+            command -v javac >/dev/null 2>&1 || apkbuild_die "missing javac: install a JDK"
+            printf '%s\n' "$(command -v javac)"
+            return 0
+            ;;
+        '')
+            apkbuild_die "tool: name is required (aapt2, d8, zipalign, apksigner, javac)"
+            ;;
+        *)
+            apkbuild_die "tool: unknown name '$name' (aapt2, d8, zipalign, apksigner, javac)"
+            ;;
+    esac
+    case $name in
+        aapt2) printf '%s\n' "$APKBUILD_AAPT2" ;;
+        d8) printf '%s\n' "$APKBUILD_D8" ;;
+        zipalign) printf '%s\n' "$APKBUILD_ZIPALIGN" ;;
+        apksigner) printf '%s\n' "$APKBUILD_APKSIGNER" ;;
+    esac
 }
 
 apkbuild_cmd_compile() {

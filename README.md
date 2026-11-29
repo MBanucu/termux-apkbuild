@@ -48,10 +48,20 @@ The APK is zipaligned and signed with the debug key unless `KEYSTORE` (or
 
 ## How a consumer uses it
 
-Two supported routes, both pinned by tag:
+One route, pinned by tag and copies vendored:
 
-- vendor `bin/apkbuild` and `lib/apkbuild.sh` into the consumer, or
-- add this repository as a submodule and call `termux-apkbuild/bin/apkbuild`.
+```sh
+# from a termux-apkbuild checkout at the pinned tag
+bin/apkbuild-vendor third_party/termux-apkbuild
+git add third_party/termux-apkbuild        # bin/apkbuild, lib/apkbuild.sh, VERSION, SHA256SUMS
+third_party/termux-apkbuild/bin/apkbuild doctor
+```
+
+Vendoring rather than a submodule is deliberate: the phone builds offline, and
+a submodule would need the network on every fresh clone. The two files are
+verbatim copies, so a consumer has no SDK discovery of its own, and
+`bin/apkbuild version` matching `VERSION` is the cheap check a consumer can run
+in CI. `SHA256SUMS` covers both files.
 
 The interface in [docs/interface.md](docs/interface.md) is frozen for v1. The
 tool writes only under the paths it is given, plus a temporary directory it
@@ -75,9 +85,13 @@ bash test/smoke.sh
 ```
 
 It builds a fixture APK and AAR with the tool itself, verifies the APK signature
-and the AAR layout, extracts the generated `R.class` from `classes.jar`, and
-checks the POM coordinates. The same script runs in CI on Ubuntu with an SDK, so
-the Linux fallback is exercised too.
+and the AAR layout, extracts the generated `R.class` from `classes.jar`, checks
+the POM coordinates and its SCM section, checks that a manifest's declared
+version survives `--version-code` while the flags fill a manifest that has none,
+and vendors the tool to check `VERSION` and `SHA256SUMS`. The same script runs
+in CI on Ubuntu with a real SDK (`ANDROID_API=35`, `BUILD_TOOLS=35.0.0`), so the
+Linux fallback is exercised too. It also runs unchanged inside Termux on the
+phone, which is the path this repository exists for.
 
 ## Status
 

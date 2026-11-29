@@ -8,7 +8,9 @@ removed flag or a changed default is v2.
 | Command | Does | Required |
 | --- | --- | --- |
 | `doctor` | Prints the resolved SDK, tools and Java level. | — |
+| `version` | Prints `apkbuild <version>`, the value a vendored `VERSION` records. | — |
 | `sdk` | Prints `ANDROID_HOME`, `ANDROID_JAR`, `ANDROID_API`, `BUILD_TOOLS` as `key=value`. | — |
+| `tool NAME` | Prints the resolved path of `aapt2`, `d8`, `zipalign`, `apksigner` or `javac`, so a consumer checks a signature with the same binary the build used. | `NAME` |
 | `compile` | `javac` source directories into a classes directory. | `--sources`, `--out` |
 | `link` | `aapt2 compile` + `aapt2 link` a manifest into an APK base. | `--manifest`, `--out` |
 | `dex` | `d8` a jar or classes directory. | `--in`, `--out` |
@@ -17,10 +19,18 @@ removed flag or a changed default is v2.
 | `apk` | The whole pipeline: link, compile, dex, package, sign. | `--manifest`, `--sources`, `--out` |
 | `aar` | A library AAR, sources jar, optional javadoc and POM. | `--manifest`, `--sources`, `--out`, coordinates |
 
+`bin/apkbuild-vendor DIR` is the supported way to put the tool into a consumer:
+it copies `bin/apkbuild` and `lib/apkbuild.sh` to `DIR`, writes `DIR/VERSION` and
+`DIR/SHA256SUMS`, and is not part of the build interface itself.
+
 ### Common options
 
-- `--min-sdk N` (default `24`) and `--target-sdk N` (default: platform).
-- `--version-code N` (default `1`), `--version-name S` (default `1.0`).
+- `--min-sdk N` (default: `android:minSdkVersion` from the manifest, then `24`)
+  and `--target-sdk N` (default: platform).
+- `--version-code N` and `--version-name S`: applied only when the manifest does
+  not declare them. aapt2 ignores these flags for a manifest that has the
+  attribute, so a consumer's release version cannot be silently replaced by the
+  tool's default of `1` / `1.0`.
 - `--release N` (default `JAVA_RELEASE`, then `17`).
 - `--classpath PATH` may be repeated; entries are joined with `:`.
 - `--res DIR` compiles and links resources. An AAR with resources is linked
@@ -30,7 +40,9 @@ removed flag or a changed default is v2.
   library is named after the directory, so `native-terminal` becomes
   `libnative_terminal.so`.
 - `--pom`, `--javadoc`, `--description`, `--url`, `--license-name`,
-  `--license-url`, `--dependency G:A:V` (AAR only).
+  `--license-url`, `--dependency G:A:V` (AAR only). The POM's SCM section names
+  the repository in `--url`, not the artifact, so two artifacts of one
+  repository share one SCM URL.
 
 ## Resolution
 
