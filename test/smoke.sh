@@ -25,6 +25,7 @@ echo "== apk"
     --manifest "$root/test/fixture/AndroidManifest.xml" \
     --sources "$root/test/fixture/src" \
     --res "$root/test/fixture/res" \
+    --assets "$root/test/fixture/assets" \
     --out "$work/fixture.apk" \
     --min-sdk 24 --version-code 7 --version-name 1.2.3
 
@@ -32,7 +33,8 @@ python3 - "$work/fixture.apk" <<'PY'
 import sys, zipfile
 apk = zipfile.ZipFile(sys.argv[1])
 names = set(apk.namelist())
-for want in ('AndroidManifest.xml', 'classes.dex', 'resources.arsc'):
+for want in ('AndroidManifest.xml', 'classes.dex', 'resources.arsc',
+             'assets/note.txt'):
     if want not in names:
         sys.exit(f"APK is missing {want}: {sorted(names)}")
 if not any(n.startswith('META-INF/') for n in names):

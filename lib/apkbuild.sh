@@ -11,7 +11,7 @@
 #
 # License: GPL-3.0-or-later. See LICENSE.
 
-APKBUILD_VERSION=1.2.0
+APKBUILD_VERSION=1.2.1
 
 # Resolved by apkbuild_init; empty until then.
 APKBUILD_SDK=""
@@ -396,7 +396,8 @@ apkbuild_do_link() {
     fi
     mkdir -p "$javadir"
     local -a asset_args=()
-    [ -n "$assets" ] && asset_args=(--assets "$assets")
+    # aapt2 spells the asset directory -A; there is no --assets flag.
+    [ -n "$assets" ] && asset_args=(-A "$assets")
     apkbuild_note "aapt2 link -> $out"
     "$APKBUILD_AAPT2" link -o "$out" \
         -I "$APKBUILD_ANDROID_JAR" \
