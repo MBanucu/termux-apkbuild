@@ -23,6 +23,7 @@ case $command in
     version|--version) printf 'apkbuild %s\n' "$APKBUILD_VERSION" ;;
     doctor) apkbuild_cmd_doctor "$@" ;;
     sdk) apkbuild_cmd_sdk "$@" ;;
+    tool) apkbuild_cmd_tool "$@" ;;
     compile) apkbuild_cmd_compile "$@" ;;
     link) apkbuild_cmd_link "$@" ;;
     dex) apkbuild_cmd_dex "$@" ;;

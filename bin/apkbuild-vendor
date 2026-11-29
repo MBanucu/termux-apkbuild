@@ -1,0 +1,40 @@
+#!/bin/sh
+# apkbuild-vendor DIR -- copy the tool into a consumer checkout, at this version.
+#
+#   bin/apkbuild-vendor third_party/termux-apkbuild
+#   third_party/termux-apkbuild/bin/apkbuild doctor
+#
+# A consumer pins a tag and vendors the two files rather than adding a submodule:
+# the phone builds offline, and a submodule would need the network on every
+# fresh clone. The copy is verbatim, so a consumer has no SDK discovery of its
+# own; `VERSION` and `SHA256SUMS` record what was copied, and the consumer's own
+# check is `bin/apkbuild version` matching that file.
+#
+# /bin/sh exists on Termux and on Linux; the implementation is bash.
+if [ -z "${BASH_VERSION:-}" ]; then
+    exec bash "$0" "$@"
+fi
+set -euo pipefail
+
+if [ $# -ne 1 ] || [ -z "$1" ]; then
+    echo "usage: apkbuild-vendor DIR" >&2
+    echo "  copies bin/apkbuild and lib/apkbuild.sh into DIR" >&2
+    exit 2
+fi
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+target=$1
+
+# shellcheck source=../lib/apkbuild.sh
+. "$here/../lib/apkbuild.sh"
+
+mkdir -p "$target/bin" "$target/lib"
+cp "$here/apkbuild" "$target/bin/apkbuild"
+cp "$here/../lib/apkbuild.sh" "$target/lib/apkbuild.sh"
+chmod +x "$target/bin/apkbuild"
+printf 'termux-apkbuild %s\n' "$APKBUILD_VERSION" > "$target/VERSION"
+(
+    cd "$target"
+    sha256sum bin/apkbuild lib/apkbuild.sh > SHA256SUMS
+)
+printf 'vendored termux-apkbuild %s into %s\n' "$APKBUILD_VERSION" "$target"
