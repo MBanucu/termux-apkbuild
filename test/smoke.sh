@@ -112,6 +112,37 @@ if 'apkbuild-fixture.git' in pom:
 print(f"aar entries: {len(names)}")
 PY
 
+# An implementation dependency: on the compile classpath, and dexed into the
+# APK. A Gradle-free app gets the second part from --include.
+"$apkbuild" apk \
+    --manifest "$root/test/fixture/AndroidManifest.xml" \
+    --sources "$root/test/fixture/src" \
+    --res "$root/test/fixture/res" \
+    --classpath "$work/apkbuild-fixture-0.1.0.jar" \
+    --include "$work/apkbuild-fixture-0.1.0.jar" \
+    --out "$work/with-dependency.apk" \
+    --version-code 9 --version-name 0.9.0 >/dev/null
+
+"$apkbuild" apk \
+    --manifest "$root/test/fixture/AndroidManifest.xml" \
+    --sources "$root/test/fixture/src" \
+    --res "$root/test/fixture/res" \
+    --out "$work/without-dependency.apk" \
+    --version-code 9 --version-name 0.9.0 >/dev/null
+
+python3 - "$work/with-dependency.apk" "$work/without-dependency.apk" <<'PY'
+import sys, zipfile
+def has(apk, descriptor):
+    data = zipfile.ZipFile(apk).read('classes.dex')
+    return descriptor.encode() in data
+want = 'Lcom/example/apkbuildlib/Greeting;'
+if not has(sys.argv[1], want):
+    sys.exit("--include did not dex the dependency jar into the APK")
+if has(sys.argv[2], want):
+    sys.exit("the dependency appeared without --include")
+print("include: the dependency is dexed in, and only when asked for")
+PY
+
 echo "== aar without the generated R class"
 "$apkbuild" aar \
     --manifest "$root/test/fixture-lib/AndroidManifest.xml" \

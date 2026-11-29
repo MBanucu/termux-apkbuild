@@ -35,10 +35,13 @@ it copies `bin/apkbuild` and `lib/apkbuild.sh` to `DIR`, writes `DIR/VERSION` an
 - `--classpath PATH` may be repeated; entries are joined with `:`.
 - `--res DIR` compiles and links resources. An AAR with resources is linked
   with `aapt2 link --static-lib` and carries the original `res/` plus `R.txt`.
+- `--include JAR` (APK only) may be repeated: the jar is dexed into the APK,
+  which is what Gradle does with an `implementation` dependency. `--classpath`
+  only resolves names and leaves the classes out of the APK.
 - `--assets DIR`, `--jni DIR` (APK only). JNI is compiled for `--abi`
   (default `arm64-v8a`) with `clang --target=<abi>-linux-android<minSdk>`; the
-  library is named after the directory, so `native-terminal` becomes
-  `libnative_terminal.so`.
+  library is named after the directory (or after `--jni-name`), with `-` as `_`,
+  so `--jni app/jni --jni-name native-terminal` becomes `libnative_terminal.so`.
 - `--no-r-class` (AAR only): do not compile the generated `R` into
   `classes.jar`, the way Gradle's non-transitive AAR does not. `R.txt` still
   carries the symbols. The default keeps the `R` class, which a Gradle-free app

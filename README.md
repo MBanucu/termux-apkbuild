@@ -88,6 +88,7 @@ It builds a fixture APK and AAR with the tool itself, verifies the APK signature
 and the AAR layout, extracts the generated `R.class` from `classes.jar`, checks
 the POM coordinates and its SCM section, checks that a manifest's declared
 version survives `--version-code` while the flags fill a manifest that has none,
+an APK that dexes `--include` and one that does not,
 an AAR built with `--no-r-class` that keeps `R.txt` and no `R` class,
 and vendors the tool to check `VERSION` and `SHA256SUMS`. The same script runs
 in CI on Ubuntu with a real SDK (`ANDROID_API=35`, `BUILD_TOOLS=35.0.0`), so the
